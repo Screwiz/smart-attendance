@@ -159,7 +159,7 @@ public class App {
     static void handle(HttpExchange x) throws IOException {
         try {
             x.getResponseHeaders().set("Cache-Control", "no-store");
-            x.getResponseHeaders().set("Referrer-Policy", "no-referrer");
+          x.getResponseHeaders().set("Referrer-Policy", "same-origin");
             x.getResponseHeaders().set("X-Content-Type-Options", "nosniff");
             x.getResponseHeaders().set("X-Frame-Options", "DENY");
 
