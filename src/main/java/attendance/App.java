@@ -97,6 +97,12 @@ public class App {
     }
 
     static void page(HttpExchange x, int code, String body) throws IOException {
+                String headline = switch (x.getRequestURI().getPath()) {
+            case "/display" -> "Scan to check in";
+            case "/roll" -> "Roll call";
+            case "/check" -> "Class check-in";
+            default -> "Campus attendance";
+        };
         String html = """
             <!doctype html>
             <html lang="en">
@@ -344,9 +350,9 @@ public class App {
                 <main>
                   <div class="hero">
                     <p class="eyebrow">Smart Attendance</p>
-                    <h1>Your attendance<span>.</span></h1>
+                                        <h1>PAGE_HEADLINE<span>.</span></h1>
                   </div>
-            """ + body + "</main></div></body></html>";
+                        """.replace("PAGE_HEADLINE", headline) + body + "</main></div></body></html>";
         send(x, code, "text/html; charset=utf-8",
                 html.getBytes(StandardCharsets.UTF_8));
     }
