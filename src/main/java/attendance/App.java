@@ -98,21 +98,255 @@ public class App {
 
     static void page(HttpExchange x, int code, String body) throws IOException {
         String html = """
-            <!doctype html><html lang="en"><head><meta charset="utf-8">
-            <meta name="viewport" content="width=device-width,initial-scale=1">
-            <title>Smart Attendance</title><style>
-            *{box-sizing:border-box}body{font:16px system-ui;background:#f3f6fa;
-            color:#18293a;margin:1.3rem auto;max-width:960px;padding:0 1rem}
-            section,article{background:white;padding:1rem;margin:1rem 0;
-            border:1px solid #cbd5df;border-radius:10px}
-            input,select,textarea,button{font:inherit;padding:.45rem;margin:.2rem;
-            max-width:100%}button{cursor:pointer}a{color:#174f91}
-            progress{width:9rem}.chip{padding:.15rem .4rem;border-radius:4px}
-            .P{background:#caf1da}.A{background:#ffdddd}.L{background:#ffedba}
-            strong{color:#983421}textarea{width:min(100%,38rem);height:8rem}
-            img{max-width:100%}small{color:#48586a}</style></head><body>
-            <h1>Smart Attendance</h1>
-            """ + body + "</body></html>";
+            <!doctype html>
+            <html lang="en">
+            <head>
+              <meta charset="utf-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1">
+              <meta name="theme-color" content="#101221">
+              <title>Rollcall — Smart Attendance</title>
+              <style>
+                :root {
+                  color-scheme: dark;
+                  --bg: #101221;
+                  --card: #1a1d30;
+                  --field: #121525;
+                  --line: #383c54;
+                  --text: #f4f2ff;
+                  --muted: #b5b7ce;
+                  --lilac: #c4b2ff;
+                  --mint: #87ebc6;
+                  --amber: #ffd089;
+                  --rose: #ffadba;
+                }
+
+                * { box-sizing: border-box; }
+                body {
+                  margin: 0;
+                  min-height: 100vh;
+                  color: var(--text);
+                  font: 1rem/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+                  background:
+                    radial-gradient(ellipse at 85% 0%, #30264c 0, transparent 35rem),
+                    var(--bg);
+                }
+                .shell {
+                  width: min(100% - 2rem, 920px);
+                  margin: 0 auto;
+                  padding: 1.4rem 0 4rem;
+                }
+
+                /* One consistent identity across all three roles */
+                .brandbar {
+                  display: flex;
+                  align-items: center;
+                  justify-content: space-between;
+                  gap: 1rem;
+                  padding-bottom: 1.1rem;
+                  border-bottom: 1px solid var(--line);
+                }
+                .brand {
+                  display: inline-flex;
+                  align-items: center;
+                  gap: .65rem;
+                  font-size: 1.25rem;
+                  font-weight: 850;
+                  letter-spacing: -.05em;
+                  color: var(--text);
+                  text-decoration: none;
+                }
+                .brandmark {
+                  display: grid;
+                  place-items: center;
+                  width: 2.15rem;
+                  height: 2.15rem;
+                  border-radius: .7rem;
+                  background: var(--mint);
+                  color: #11271e;
+                  font-size: 1.3rem;
+                  transform: rotate(-6deg);
+                }
+                .brandnote, .eyebrow {
+                  font-size: .72rem;
+                  font-weight: 750;
+                  letter-spacing: .12em;
+                  text-transform: uppercase;
+                }
+                .brandnote { color: var(--muted); }
+                .hero { padding: clamp(1.8rem, 5vw, 3.6rem) 0 1rem; }
+                .eyebrow { margin: 0 0 .4rem; color: var(--mint); }
+                h1 {
+                  margin: 0;
+                  font-size: clamp(2.4rem, 7vw, 4.6rem);
+                  line-height: 1;
+                  letter-spacing: -.075em;
+                }
+                h1 span { color: var(--lilac); }
+                h2 { margin: 1.6rem 0 .7rem; font-size: 1.55rem; letter-spacing: -.045em; }
+                h3, h4 { margin: .3rem 0 .75rem; letter-spacing: -.025em; }
+                h3 { font-size: 1.2rem; }
+                p { margin: .7rem 0; }
+                small { color: var(--muted); }
+                a { color: var(--lilac); text-underline-offset: .2em; }
+
+                /* Cards remain compact enough for a full class roster */
+                section, article {
+                  margin: 1rem 0;
+                  padding: clamp(1rem, 3vw, 1.55rem);
+                  background: var(--card);
+                  border: 1px solid var(--line);
+                  border-radius: 1.1rem;
+                }
+                section > h2:first-child { margin-top: 0; }
+                article {
+                  border-left: 3px solid var(--lilac);
+                  box-shadow: 0 8px 24px #08091433;
+                }
+                article > p:first-of-type b {
+                  display: inline-block;
+                  font-size: 1.25rem;
+                  font-variant-numeric: tabular-nums;
+                }
+                strong { color: var(--rose); }
+                details {
+                  margin-top: 1rem;
+                  padding-top: .8rem;
+                  border-top: 1px solid var(--line);
+                }
+                summary { color: var(--lilac); font-weight: 650; cursor: pointer; }
+                details h4:not(:first-child) { margin-top: 1.25rem; }
+
+                /* P / A / L remain readable even without color */
+                .chip {
+                  display: inline-grid;
+                  place-items: center;
+                  min-width: 1.85rem;
+                  height: 1.85rem;
+                  margin: .12rem 0;
+                  border-radius: .55rem;
+                  font-size: .84rem;
+                  font-weight: 800;
+                }
+                .P { background: #193e34; color: var(--mint); }
+                .A { background: #472b38; color: var(--rose); }
+                .L { background: #443622; color: var(--amber); }
+                div:has(> progress) {
+                  display: grid;
+                  grid-template-columns: 4rem minmax(3rem, 14rem) 2rem;
+                  align-items: center;
+                  gap: .7rem;
+                  margin: .4rem 0;
+                  color: var(--muted);
+                  font-size: .9rem;
+                  font-variant-numeric: tabular-nums;
+                }
+                progress {
+                  appearance: none;
+                  width: 100%;
+                  height: .55rem;
+                  border: 0;
+                  border-radius: 1rem;
+                  overflow: hidden;
+                  color: var(--mint);
+                  background: #31354a;
+                }
+                progress::-webkit-progress-bar { background: #31354a; }
+                progress::-webkit-progress-value { background: var(--mint); border-radius: 1rem; }
+                progress::-moz-progress-bar { background: var(--mint); border-radius: 1rem; }
+
+                /* Forms, touch targets, and visible keyboard focus */
+                form {
+                  display: flex;
+                  align-items: flex-end;
+                  flex-wrap: wrap;
+                  gap: .65rem;
+                  margin: .75rem 0;
+                }
+                label {
+                  display: grid;
+                  gap: .3rem;
+                  color: var(--muted);
+                  font-size: .86rem;
+                  font-weight: 600;
+                }
+                input, select, textarea, button { font: inherit; }
+                input:not([type=hidden]), select, textarea {
+                  min-width: 0;
+                  max-width: 100%;
+                  padding: .65rem .8rem;
+                  border: 1px solid #494e69;
+                  border-radius: .65rem;
+                  background: var(--field);
+                  color: var(--text);
+                  font-size: 1rem;
+                }
+                textarea { width: 100%; min-height: 8rem; resize: vertical; }
+                button {
+                  min-height: 2.75rem;
+                  padding: .65rem 1rem;
+                  border: 0;
+                  border-radius: .7rem;
+                  background: var(--lilac);
+                  color: #211833;
+                  font-weight: 750;
+                  cursor: pointer;
+                }
+                button:hover { background: #d5c9ff; }
+                button:active { transform: translateY(1px); }
+                :focus-visible { outline: 3px solid var(--mint); outline-offset: 3px; }
+                form[action="/logout"] button,
+                form[action="/toggle"] button,
+                form[action="/archive"] button {
+                  min-height: 2.3rem;
+                  padding: .35rem .75rem;
+                  color: var(--muted);
+                  background: transparent;
+                  border: 1px solid var(--line);
+                  font-size: .85rem;
+                }
+                form[action="/login"] {
+                  display: grid;
+                  max-width: 25rem;
+                  gap: 1rem;
+                }
+                section:has(form[action="/login"]) {
+                  max-width: 30rem;
+                  border-top: 3px solid var(--mint);
+                }
+                form[action="/login"] button { margin-top: .3rem; }
+                ol { padding-left: 2rem; }
+                li { padding: .45rem .2rem; border-bottom: 1px solid var(--line); }
+
+                /* Keep a white quiet zone around the QR for phone cameras */
+                img { display: block; max-width: 100%; height: auto; }
+                img[src^="/qr.png"] {
+                  padding: .75rem;
+                  background: white;
+                  border-radius: .9rem;
+                }
+                @media (max-width: 560px) {
+                  .shell { width: calc(100% - 1.25rem); }
+                  .brandnote { font-size: .62rem; }
+                  form > label, form > textarea { width: 100%; }
+                  form > button { max-width: 100%; }
+                  .hero { padding-bottom: .5rem; }
+                }
+              </style>
+            </head>
+            <body>
+              <div class="shell">
+                <header class="brandbar">
+                  <a class="brand" href="/" aria-label="Rollcall home">
+                    <span class="brandmark" aria-hidden="true">✓</span> Rollcall
+                  </a>
+                  <span class="brandnote">Campus edition</span>
+                </header>
+                <main>
+                  <div class="hero">
+                    <p class="eyebrow">Smart Attendance</p>
+                    <h1>Your attendance<span>.</span></h1>
+                  </div>
+            """ + body + "</main></div></body></html>";
         send(x, code, "text/html; charset=utf-8",
                 html.getBytes(StandardCharsets.UTF_8));
     }
