@@ -28,7 +28,65 @@ public class App {
 
     record Session(String user, String csrf, Instant expires) {}
     record Ticket(long meeting, Instant expires) {}
-    record User(String login, String name, String role) {}
+        static abstract class User {
+        private final String login;
+        private final String name;
+        private final String role;
+
+        User(String login, String name, String role) {
+            this.login = login;
+            this.name = name;
+            this.role = role;
+        }
+
+        final String login() { return login; }
+        final String name()  { return name; }
+        final String role()  { return role; }
+
+        abstract String renderDashboard(Connection c, Session s) throws Exception;
+    }
+
+    static final class AdminUser extends User {
+        AdminUser(String login, String name) {
+            super(login, name, "ADMIN");
+        }
+
+        @Override
+        String renderDashboard(Connection c, Session s) throws Exception {
+            return admin(c, s);
+        }
+    }
+
+    static final class ProfessorUser extends User {
+        ProfessorUser(String login, String name) {
+            super(login, name, "PROF");
+        }
+
+        @Override
+        String renderDashboard(Connection c, Session s) throws Exception {
+            return professor(c, s, this);
+        }
+    }
+
+    static final class StudentUser extends User {
+        StudentUser(String login, String name) {
+            super(login, name, "STUDENT");
+        }
+
+        @Override
+        String renderDashboard(Connection c, Session s) throws Exception {
+            return student(c, this);
+        }
+    }
+
+    static User createUser(String login, String name, String role) {
+        return switch (role) {
+            case "ADMIN"   -> new AdminUser(login, name);
+            case "PROF"    -> new ProfessorUser(login, name);
+            case "STUDENT" -> new StudentUser(login, name);
+            default -> throw new IllegalArgumentException("Unknown account role.");
+        };
+    }
 
     static final Map<String,Session> sessions = new ConcurrentHashMap<>();
     static final Map<String,Ticket> tickets = new ConcurrentHashMap<>();
