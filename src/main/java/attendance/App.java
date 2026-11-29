@@ -524,11 +524,7 @@ public class App {
                     form("/logout", s) + btn("Sign out");
 
                 if (path.equals("/")) {
-                    String body = switch (u.role()) {
-                        case "ADMIN" -> admin(c, s);
-                        case "PROF" -> professor(c, s, u);
-                        default -> student(c, u);
-                    };
+                 String body = u.renderDashboard(c, s);
                     page(x, 200, top + body);
                 } else if (path.equals("/roll")) {
                     long id = Long.parseLong(p.getOrDefault("id","0"));
