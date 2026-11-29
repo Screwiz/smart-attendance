@@ -917,35 +917,7 @@ go(x, dest);
         }
     }
 
-        interface Exportable {
-        void writeTo(Connection c, CSVPrinter csv) throws SQLException, IOException;
-    }
-
-    static final class AttendanceCsvReport implements Exportable {
-        @Override
-        public void writeTo(Connection c, CSVPrinter csv)
-                throws SQLException, IOException {
-
-            csv.printRecord("meeting_id", "subject", "date", "student", "status");
-
-            for (String[] row : Db.rows(c, """
-                    SELECT m.id, m.code, m.dayheld, a.student, a.status
-                    FROM marks a
-                    JOIN meetings m ON m.id = a.meeting
-                    ORDER BY m.dayheld, m.code, a.student
-                    """)) {
-
-                // Keep spreadsheet programs from treating IDs as formulas.
-                for (int i = 0; i < row.length; i++) {
-                    if (row[i].matches("^[=+@-].*")) {
-                        row[i] = "'" + row[i];
-                    }
-                }
-
-                csv.printRecord((Object[]) row);
-            }
-        }
-    }
+    
 
     static void exportCsv(HttpExchange x, Connection c) throws Exception {
         Exportable report = new AttendanceCsvReport();
