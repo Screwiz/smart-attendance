@@ -10,13 +10,20 @@ import javax.crypto.spec.PBEKeySpec;
 public final class Db {
     private Db() {}
 
-    static final String DIR = System.getenv()
-            .getOrDefault("DATA_DIR", "./data");
-    static final String URL = "jdbc:h2:file:" +
-            Path.of(DIR, "attendance").toAbsolutePath();
+    static String requiredSetting(String name) {
+        String value = System.getenv(name);
+        if (value == null || value.isBlank()) {
+            throw new IllegalStateException(
+                    "Missing Render environment variable: " + name);
+        }
+        return value;
+    }
 
     static Connection open() throws SQLException {
-        return DriverManager.getConnection(URL, "sa", "");
+        return DriverManager.getConnection(
+                requiredSetting("DB_URL"),
+                requiredSetting("DB_USER"),
+                requiredSetting("DB_PASSWORD"));
     }
 
     // An interface lets different operations use the same transaction code.
