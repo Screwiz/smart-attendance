@@ -938,7 +938,7 @@ String filename = riskOnly ? "at-risk-students.csv" : "attendance.csv";
 
         x.getResponseHeaders().set(
                 "Content-Disposition",
-                "attachment; filename=\"attendance.csv\""
+                "attachment; filename=\"" + filename + "\""
         );
 
         send(x, 200, "text/csv; charset=utf-8",
