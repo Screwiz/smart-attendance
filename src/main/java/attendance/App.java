@@ -630,7 +630,8 @@ public class App {
                 "SELECT login,fullname,kind,active FROM users WHERE kind<>'ADMIN' ORDER BY login"))
             b.append(form("/toggle",s)).append(hidden("login",r[0]))
              .append(esc(r[0]+" · "+r[1]+" · "+r[2]+" "))
-             .append(btn(Boolean.parseBoolean(r[3]) ? "Deactivate" : "Reactivate"));
+             .append(btn(("true".equalsIgnoreCase(r[3]) || "t".equalsIgnoreCase(r[3]))
+        ? "Deactivate" : "Reactivate")
         b.append("</section><section><h3>Subjects and enrollment</h3>")
          .append(form("/course",s)).append(input("code","Subject code"))
          .append(input("title","Title")).append(input("teacher","Professor username"))
