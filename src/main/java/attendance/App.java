@@ -533,8 +533,13 @@ public class App {
                     if (path.equals("/logout")) {
                         sessions.remove(sid); cookie(x, "", 0); go(x, "/"); return;
                     }
-                    String dest = action(path, p, u);
-                    go(x, dest);
+                   String dest = action(path, p, u);
+
+if (path.equals("/override")) {
+    writeAudit("ATTENDANCE_OVERRIDE", u.login());
+}
+
+go(x, dest);
                     return;
                 }
 
