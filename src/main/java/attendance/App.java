@@ -512,6 +512,7 @@ public class App {
                     sessions.remove(sid);
                     sessions.put(id, new Session(login, token(), now.plusSeconds(14400)));
                     cookie(x, id, 14400);
+                    writeAudit("LOGIN_SUCCESS", login);
                     String t = p.getOrDefault("ticket","");
                     go(x, t.isEmpty() ? "/" : "/check?t=" + enc(t));
                     return;
