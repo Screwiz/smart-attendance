@@ -508,7 +508,7 @@ public class App {
                 if (found.isEmpty()) {
                     sessions.remove(sid); go(x, "/"); return;
                 }
-                User u = new User(s.user(), found.get(0)[0], found.get(0)[1]);
+                User u = createUser(s.user(), found.get(0)[0], found.get(0)[1]);
                 if (post) {
                     need(s.csrf().equals(p.get("csrf")), "Form expired. Reload the page.");
                     if (path.equals("/logout")) {
