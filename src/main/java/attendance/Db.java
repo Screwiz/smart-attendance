@@ -82,7 +82,7 @@ public final class Db {
     }
 
     static void init() throws Exception {
-        Files.createDirectories(Path.of(DIR));
+        
         try (Connection c = open(); Statement s = c.createStatement()) {
             s.execute("""
                 CREATE TABLE IF NOT EXISTS users(
