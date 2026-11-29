@@ -863,22 +863,50 @@ public class App {
         return out.toByteArray();
     }
 
-    static void exportCsv(HttpExchange x, Connection c) throws Exception {
-        var out = new StringWriter();
-        try (CSVPrinter csv = new CSVPrinter(out,CSVFormat.DEFAULT)) {
-            csv.printRecord("meeting_id","subject","date","student","status");
-            for (var r : Db.rows(c,"""
-                SELECT m.id,m.code,m.dayheld,a.student,a.status FROM marks a
-                JOIN meetings m ON m.id=a.meeting ORDER BY m.dayheld,m.code,a.student
-                """)) {
-                // Keep spreadsheet programs from interpreting identifiers as formulas.
-                for (int i=0;i<r.length;i++)
-                    if (r[i].matches("^[=+@-].*")) r[i]="'"+r[i];
-                csv.printRecord((Object[])r);
+      interface Exportable {
+        void writeTo(Connection c, CSVPrinter csv) throws SQLException, IOException;
+    }
+
+    static final class AttendanceCsvReport implements Exportable {
+        @Override
+        public void writeTo(Connection c, CSVPrinter csv)
+                throws SQLException, IOException {
+
+            csv.printRecord("meeting_id", "subject", "date", "student", "status");
+
+            for (String[] row : Db.rows(c, """
+                    SELECT m.id, m.code, m.dayheld, a.student, a.status
+                    FROM marks a
+                    JOIN meetings m ON m.id = a.meeting
+                    ORDER BY m.dayheld, m.code, a.student
+                    """)) {
+
+                // Prevent spreadsheet apps from treating IDs as formulas.
+                for (int i = 0; i < row.length; i++) {
+                    if (row[i].matches("^[=+@-].*")) {
+                        row[i] = "'" + row[i];
+                    }
+                }
+
+                csv.printRecord((Object[]) row);
             }
         }
-        x.getResponseHeaders().set("Content-Disposition",
-                "attachment; filename=\"attendance.csv\"");
-        send(x,200,"text/csv; charset=utf-8",out.toString().getBytes(StandardCharsets.UTF_8));
+    }
+
+    static void exportCsv(HttpExchange x, Connection c) throws Exception {
+        Exportable report = new AttendanceCsvReport();
+        StringWriter out = new StringWriter();
+
+        try (CSVPrinter csv = new CSVPrinter(out, CSVFormat.DEFAULT)) {
+            report.writeTo(c, csv);
+        }
+
+        x.getResponseHeaders().set(
+                "Content-Disposition",
+                "attachment; filename=\"attendance.csv\""
+        );
+
+        send(x, 200, "text/csv; charset=utf-8",
+                out.toString().getBytes(StandardCharsets.UTF_8));
     }
 }
