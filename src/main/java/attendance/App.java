@@ -102,7 +102,22 @@ public class App {
         server.start();
         System.out.println("Smart Attendance listening on port " + PORT);
     }
+    static synchronized void writeAudit(String event, String login) {
+        String line = Instant.now() + " | " + event + " | user=" + login;
 
+        try {
+            Files.writeString(
+                    Path.of("audit.log"),
+                    line + System.lineSeparator(),
+                    StandardCharsets.UTF_8,
+                    StandardOpenOption.CREATE,
+                    StandardOpenOption.APPEND
+            );
+        } catch (IOException e) {
+            // A log-file problem should not break login or undo a saved edit.
+            System.err.println("Could not write audit.log: " + e.getMessage());
+        }
+    }
     static String token() {
         byte[] b = new byte[24];
         RANDOM.nextBytes(b);
