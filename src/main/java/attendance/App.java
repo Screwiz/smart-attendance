@@ -922,7 +922,14 @@ go(x, dest);
     
 
     static void exportCsv(HttpExchange x, Connection c) throws Exception {
-        Exportable report = new AttendanceCsvReport();
+        boolean riskOnly = "risk".equals(
+        params(x.getRequestURI().getRawQuery()).get("report"));
+
+Exportable report = riskOnly
+        ? new LowAttendanceCsvReport()
+        : new AttendanceCsvReport();
+
+String filename = riskOnly ? "at-risk-students.csv" : "attendance.csv";
         StringWriter out = new StringWriter();
 
         try (CSVPrinter csv = new CSVPrinter(out, CSVFormat.DEFAULT)) {
