@@ -626,8 +626,16 @@ public class App {
          .append("<select name='role'>").append(options("STUDENT","PROF"))
          .append("</select><label>Initial password <input required type='password' name='pw'></label>")
          .append(btn("Create account"));
-        for (var r : Db.rows(c,
-                "SELECT login,fullname,kind,active FROM users WHERE kind<>'ADMIN' ORDER BY login"))
+                for (var r : Db.rows(c,
+                "SELECT login,fullname,kind,active FROM users WHERE kind<>'ADMIN' ORDER BY login")) {
+            boolean active = "true".equalsIgnoreCase(r[3]) || "t".equalsIgnoreCase(r[3]);
+            String buttonText = active ? "Deactivate" : "Reactivate";
+
+            b.append(form("/toggle", s));
+            b.append(hidden("login", r[0]));
+            b.append(esc(r[0] + " · " + r[1] + " · " + r[2] + " "));
+            b.append(btn(buttonText));
+        }
             b.append(form("/toggle",s)).append(hidden("login",r[0]))
              .append(esc(r[0]+" · "+r[1]+" · "+r[2]+" "))
              .append(btn(("true".equalsIgnoreCase(r[3]) || "t".equalsIgnoreCase(r[3]))
