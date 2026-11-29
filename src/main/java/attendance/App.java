@@ -784,8 +784,8 @@ go(x, dest);
                 case "/all", "/mark" -> {
                     long id = Long.parseLong(p.getOrDefault("id","0"));
                     var m = owned(c,u,id);
-                    need(LocalDate.parse(m[1]).plusDays(14).isAfter(today()),
-                            "Session locked. An admin override is required.");
+                  need(!SessionEditPolicy.isLocked(LocalDate.parse(m[1]), today()),
+        "Session locked. An admin override is required.");
                     if (path.equals("/all"))
                         Db.update(c,"UPDATE marks SET status='P' WHERE meeting=?",id);
                     else {
