@@ -652,7 +652,7 @@ go(x, dest);
     static String roll(Connection c, Session s, User u, long id, String who)
             throws Exception {
         var m = owned(c,u,id);
-        boolean locked = !LocalDate.parse(m[1]).plusDays(14).isAfter(today());
+        boolean locked = SessionEditPolicy.isLocked(LocalDate.parse(m[1]), today());
         StringBuilder b = new StringBuilder("<h2>Roll call · " + esc(m[0]) +
                 " · " + m[1] + "</h2>");
         if (locked) b.append("<p><strong>Locked. Contact the admin for a correction.</strong></p>");
