@@ -1,46 +1,55 @@
 package attendance;
 
 import java.sql.Connection;
-import java.util.*;
+import java.util.List;
+import java.util.Locale;
 
 final class Reports {
     private Reports() {}
 
-    // Input is newest first. Each row contains one status: P, A, or L.
+    // Input is newest first. Each row contains one status.
     static String summary(List<String[]> history) {
-        int total = history.size();
-        if (total == 0) return "<p>No sessions yet.</p>";
+        int present = 0;
+        int late = 0;
+        int absent = 0;
 
-        int present = 0, late = 0;
         for (String[] row : history) {
-            if ("P".equals(row[0])) present++;
-            if ("L".equals(row[0])) late++;
+            switch (row[0]) {
+                case "P" -> present++;
+                case "L" -> late++;
+                case "A" -> absent++;
+                default -> throw new IllegalArgumentException(
+                        "Unknown attendance status: " + row[0]);
+            }
         }
-        int attended = present + late;
-        int absent = total - attended;
-        boolean low = 4 * attended < 3 * total;
 
-        // (attended + x)/(total + x) >= 3/4
-        int recover = Math.max(0, 3 * total - 4 * attended);
-        // attended/(total + x) >= 3/4
-        int safe = Math.max(0, (4 * attended - 3 * total) / 3);
+        AttendanceStats stats = new AttendanceStats(present, late, absent);
+        if (!stats.hasSessions()) {
+            return "<p>No sessions yet.</p>";
+        }
 
         StringBuilder trend = new StringBuilder();
-        for (int i = Math.min(7, total) - 1; i >= 0; i--) {
+        for (int i = Math.min(7, history.size()) - 1; i >= 0; i--) {
             String status = history.get(i)[0];
             trend.append("<span class='chip ").append(status).append("'>")
                  .append(status).append("</span> ");
         }
 
-        return "<p><b>" + attended + "/" + total + " attended · " +
-            String.format(Locale.ROOT, "%.1f%%", 100.0 * attended / total) +
-            "</b> — " + (low ? "<strong>Below 75%</strong>" : "On target") +
-            "</p><p>" + (low ? "Attend the next " + recover +
-            " consecutive class(es) to recover." : "You can miss " + safe +
-            " additional class(es) and stay at or above 75%.") +
-            "</p>" + bar("Present", present, total) + bar("Late", late, total) +
-            bar("Absent", absent, total) +
-            "<p>Recent sessions, oldest → newest: " + trend + "</p>";
+        String advice = stats.isAtRisk()
+                ? "Attend the next " + stats.classesToRecover()
+                    + " consecutive class(es) to recover."
+                : "You can miss " + stats.safeSkips()
+                    + " additional class(es) and stay at or above 75%.";
+
+        return "<p><b>" + stats.attended() + "/" + stats.total() + " attended · "
+                + String.format(Locale.ROOT, "%.1f%%", stats.percentage())
+                + "</b> — "
+                + (stats.isAtRisk() ? "<strong>Below 75%</strong>" : "On target")
+                + "</p><p>" + advice + "</p>"
+                + bar("Present", stats.present(), stats.total())
+                + bar("Late", stats.late(), stats.total())
+                + bar("Absent", stats.absent(), stats.total())
+                + "<p>Recent sessions, oldest → newest: " + trend + "</p>";
     }
 
     static String bar(String label, int n, int total) {
